@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pure TV</title>
+<style>
+:root{
+  --bg:#0d0716; --deep:#1a0f2e; --amethyst:#9b6bff; --orchid:#d3b8ff; --ink:#f4eeff; --mute:#a79bc0;
+  --glass:rgba(255,255,255,.07); --edge:rgba(255,255,255,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{overflow-x:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,var(--deep),var(--bg))}
+.blobs i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.45;animation:drift 28s ease-in-out infinite alternate}
+.blobs i:nth-child(1){background:#6a35d9;left:-20vmax;top:-10vmax}
+.blobs i:nth-child(2){background:#b04fd0;right:-25vmax;bottom:-15vmax;animation-delay:-12s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.35)}
+
+/* boot terminal */
+#boot{position:fixed;inset:0;z-index:50;background:#07030d;padding:24px;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#b99bff;overflow:hidden;transition:opacity .5s}
+#boot.off{opacity:0;pointer-events:none}
+#boot .ok{color:#7dffb0}#boot .bad{color:#ff6b8b}
+#boot .cur::after{content:"▋";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+header{padding:18px 16px 8px}
+h1{margin:0;font-size:26px;font-weight:700;letter-spacing:.2px}
+h1 span{color:var(--amethyst)}
+#player{margin:8px 16px;padding:8px;display:none}
+#player.on{display:block}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;display:block}
+#now{padding:8px 6px 2px;font-size:14px;color:var(--orchid)}
+.bar{padding:8px 16px}
+#q{width:100%;padding:13px 16px;border-radius:16px;color:var(--ink);font-size:15px;outline:none}
+#q::placeholder{color:var(--mute)}
+#q:focus-visible{border-color:var(--amethyst)}
+#groups{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none}
+#groups::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;font-size:13px;color:var(--ink);cursor:pointer;border:1px solid var(--edge);background:var(--glass)}
+.chip.on{background:var(--amethyst);border-color:transparent;color:#12062a;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding:6px 16px 28px}
+.ch{padding:12px 8px;text-align:center;cursor:pointer;border-radius:18px;transition:transform .15s,border-color .15s}
+.ch:active{transform:scale(.96)}
+.ch.on{border-color:var(--amethyst)}
+.ch img{width:52px;height:52px;object-fit:contain;border-radius:12px;background:rgba(255,255,255,.05)}
+.ch .ph{width:52px;height:52px;margin:0 auto;border-radius:12px;display:grid;place-items:center;background:rgba(155,107,255,.2);color:var(--orchid);font-weight:700}
+.ch b{display:block;margin-top:8px;font-size:12px;font-weight:500;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#empty{padding:30px 16px;text-align:center;color:var(--mute);display:none}
+:focus-visible{outline:3px solid var(--orchid);outline-offset:2px}
+.ch:focus-visible,.chip:focus-visible{transform:scale(1.06)}
+#cin{margin-top:8px;padding:10px 16px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font-size:14px;display:none}
+#player.on #cin{display:inline-block}
+#app{display:block}
+body.tv{padding-left:24px;padding-right:24px}
+body.tv *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.tv .glass{background:rgba(42,26,74,.8)}
+body.tv .blobs i{animation:none;filter:blur(40px)}
+body.cin #player{position:fixed;inset:0;z-index:40;margin:0;padding:0;border-radius:0;background:#000;display:block}
+body.cin video{width:100%;height:100%;aspect-ratio:auto;border-radius:0;object-fit:contain}
+body.cin #now{position:absolute;left:24px;top:16px;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.55)}
+body.cin #cin{display:none}
+@media (min-width:900px){
+  #app{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;padding:0 8px}
+  #player{display:block;position:sticky;top:8px;align-self:start;margin:8px}
+  #list{min-width:0}
+  #grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .ch b{font-size:14px}
+  h1{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){.blobs i{animation:none}#boot{transition:none}}
+</style>
+</head>
+<body>
+<div class="blobs"><i></i><i></i></div>
+<div id="boot"><div id="log"></div><span class="cur"></span></div>
+
+<header><h1>Pure <span>TV</span></h1></header>
+<main id="app">
+<section id="player" class="glass">
+  <video id="v" controls playsinline autoplay tabindex="0"></video>
+  <div id="now"></div>
+  <button id="cin" type="button">Layar penuh</button>
+</section>
+<div id="list">
+<div class="bar"><input id="q" class="glass" type="search" placeholder="Cari channel" autocomplete="off"></div>
+<div id="groups"></div>
+<div id="grid"></div>
+<div id="empty">Tidak ada channel yang cocok.</div>
+</div>
+</main>
+
+<script src="hls.min.js"></script>
+<script>
+// Ganti dengan link raw GitHub playlist M3U kamu sendiri
+var PLAYLIST_URL = "GANTI_DENGAN_LINK_RAW_KAMU";
+
+var $ = function(id){return document.getElementById(id)};
+var channels = [], shown = [], group = "Semua", hls = null, failed = false;
+
+function line(t, cls){
+  var d = document.createElement("div");
+  if(cls) d.className = cls;
+  d.textContent = t;
+  $("log").appendChild(d);
+}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+function parseM3U(text){
+  var out = [], meta = null, lines = text.split(/\r?\n/);
+  for(var i=0;i<lines.length;i++){
+    var l = lines[i].trim();
+    if(l.indexOf("#EXTINF") === 0){
+      var name = l.indexOf(",") > -1 ? l.slice(l.lastIndexOf(",")+1).trim() : "Tanpa nama";
+      var logo = (l.match(/tvg-logo="([^"]*)"/)||[])[1] || "";
+      var grp  = (l.match(/group-title="([^"]*)"/)||[])[1] || "Lainnya";
+      meta = {name:name, logo:logo, group:grp};
+    } else if(l && l[0] !== "#" && meta){
+      meta.url = l; out.push(meta); meta = null;
+    }
+  }
+  return out;
+}
+
+async function boot(){
+  line("> pure-tv --start");
+  await sleep(350);
+  line("> menghubungi server playlist...");
+  try{
+    if(PLAYLIST_URL.indexOf("http") !== 0) throw new Error("no url");
+    var ctl = new AbortController();
+    var timer = setTimeout(function(){ctl.abort()}, 15000);
+    var res = await fetch(PLAYLIST_URL, {cache:"no-store", signal:ctl.signal});
+    clearTimeout(timer);
+    if(!res.ok) throw new Error("http " + res.status);
+    var txt = await res.text();
+    channels = parseM3U(txt);
+    if(!channels.length) throw new Error("kosong");
+    line("> terhubung. " + channels.length + " channel dimuat", "ok");
+    await sleep(700);
+    $("boot").classList.add("off");
+    render();
+    var f = document.querySelector(".chip.on"); if(f) f.focus();
+  }catch(e){
+    line("> gagal menghubungi server", "bad");
+    line("> tekan OK atau ketuk layar untuk mencoba lagi");
+    failed = true;
+    $("boot").onclick = function(){ location.reload() };
+  }
+}
+
+function render(){
+  var gs = ["Semua"];
+  channels.forEach(function(c){ if(gs.indexOf(c.group) < 0) gs.push(c.group) });
+  $("groups").innerHTML = "";
+  gs.forEach(function(g){
+    var b = document.createElement("button");
+    b.className = "chip" + (g === group ? " on" : "");
+    b.textContent = g;
+    b.onclick = function(){ group = g; render(); var o = document.querySelector(".chip.on"); if(o) o.focus() };
+    $("groups").appendChild(b);
+  });
+  var q = $("q").value.toLowerCase();
+  var list = channels.filter(function(c){
+    return (group === "Semua" || c.group === group) && c.name.toLowerCase().indexOf(q) > -1;
+  });
+  shown = list;
+  $("grid").innerHTML = "";
+  $("empty").style.display = list.length ? "none" : "block";
+  list.forEach(function(c){
+    var d = document.createElement("div");
+    d.className = "ch glass" + (c.url === window.cur ? " on" : "");
+    var art;
+    if(c.logo){
+      art = document.createElement("img"); art.src = c.logo; art.alt = ""; art.loading = "lazy";
+      art.onerror = function(){ this.replaceWith(ph(c.name)) };
+    } else art = ph(c.name);
+    var t = document.createElement("b"); t.textContent = c.name;
+    d.appendChild(art); d.appendChild(t);
+    d.tabIndex = 0;
+    d.onclick = function(){ if(c.url === window.cur) cinema(true); else play(c) };
+    $("grid").appendChild(d);
+  });
+}
+function ph(n){ var p = document.createElement("div"); p.className = "ph"; p.textContent = (n[0]||"?").toUpperCase(); return p }
+
+function play(c){
+  window.cur = c.url;
+  $("player").classList.add("on");
+  $("now").textContent = c.name;
+  var v = $("v");
+  if(hls){ hls.destroy(); hls = null }
+  if(window.Hls && Hls.isSupported() && /\.m3u8|\/hls|playlist/i.test(c.url)){
+    hls = new Hls();
+    hls.loadSource(c.url);
+    hls.attachMedia(v);
+    hls.on(Hls.Events.ERROR, function(_, d){ if(d.fatal) $("now").textContent = c.name + " - stream gagal diputar" });
+  } else {
+    v.src = c.url;
+  }
+  v.play().catch(function(){});
+  if(window.innerWidth < 900 && !document.body.classList.contains("cin")) window.scrollTo({top:0, behavior:"smooth"});
+  render();
+  if(!document.body.classList.contains("cin")){
+    var on = document.querySelector(".ch.on"); if(on) on.focus({preventScroll:true});
+  }
+}
+
+function cinema(on){
+  document.body.classList.toggle("cin", on);
+  if(on){ $("v").focus() }
+  else { var t = document.querySelector(".ch.on") || $("cin"); if(t) t.focus() }
+}
+function step(n){
+  if(!shown.length) return;
+  var i = -1;
+  shown.forEach(function(c, k){ if(c.url === window.cur) i = k });
+  play(shown[(i + n + shown.length) % shown.length]);
+}
+function focusables(){
+  return Array.prototype.slice.call(document.querySelectorAll("#q,.chip,.ch,#cin,#v")).filter(function(e){
+    return e.getClientRects().length > 0;
+  });
+}
+function nav(dir){
+  var cur = document.activeElement, list = focusables();
+  if(!cur || list.indexOf(cur) < 0){ if(list[0]) list[0].focus(); return }
+  var a = cur.getBoundingClientRect(), ax = a.left + a.width/2, ay = a.top + a.height/2, best = null, bd = 1e9;
+  list.forEach(function(e){
+    if(e === cur) return;
+    var r = e.getBoundingClientRect(), dx = r.left + r.width/2 - ax, dy = r.top + r.height/2 - ay, ok, d;
+    if(dir === "ArrowRight"){ ok = dx > 4; d = dx + Math.abs(dy)*2.5 }
+    else if(dir === "ArrowLeft"){ ok = dx < -4; d = -dx + Math.abs(dy)*2.5 }
+    else if(dir === "ArrowDown"){ ok = dy > 4; d = dy + Math.abs(dx)*2.5 }
+    else { ok = dy < -4; d = -dy + Math.abs(dx)*2.5 }
+    if(ok && d < bd){ bd = d; best = e }
+  });
+  if(best){ best.focus({preventScroll:true}); best.scrollIntoView({block:"center", inline:"center"}) }
+}
+document.addEventListener("keydown", function(e){
+  var k = e.key, t = document.activeElement;
+  if(failed && k === "Enter"){ location.reload(); return }
+  if(document.body.classList.contains("cin")){
+    if(k === "ArrowUp"){ e.preventDefault(); step(-1) }
+    else if(k === "ArrowDown"){ e.preventDefault(); step(1) }
+    else if(k === "Enter" || k === " " || k === "MediaPlayPause"){ e.preventDefault(); var v = $("v"); if(v.paused) v.play(); else v.pause() }
+    else if(k === "Escape" || k === "Backspace" || k === "GoBack" || e.keyCode === 4){ e.preventDefault(); cinema(false) }
+    return;
+  }
+  if(k.indexOf("Arrow") === 0){
+    if(t && t.tagName === "INPUT" && (k === "ArrowLeft" || k === "ArrowRight")) return;
+    e.preventDefault(); nav(k);
+  } else if(k === "Enter" && t){
+    if(t.classList.contains("ch")){ e.preventDefault(); t.click() }
+    else if(t.id === "v"){ e.preventDefault(); cinema(true) }
+  }
+});
+$("cin").onclick = function(){ cinema(true) };
+var ua = navigator.userAgent;
+if((!("ontouchstart" in window) && window.innerWidth >= 900) || /TV|AFT|BRAVIA|Chromecast|SHIELD/i.test(ua)) document.body.classList.add("tv");
+
+$("q").addEventListener("input", render);
+boot();
+</script>
+</body>
+</html>

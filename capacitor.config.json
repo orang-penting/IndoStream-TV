@@ -1,0 +1,9 @@
+{
+  "appId": "com.pure.tv",
+  "appName": "Pure TV",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
